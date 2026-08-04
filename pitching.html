@@ -8,11 +8,11 @@
     :root{font-family:system-ui,sans-serif;color:#17211b;background:#f3f6f3;--g:#1e7a3b;--p:#fff0dc;--o:#e4f2df;--l:#d5ddd7;--w:#fff4ce;--wr:#8a5a00;--bad:#8a2414}
     *{box-sizing:border-box}body{margin:0}header{background:var(--g);color:#fff;padding:18px 20px}h1{margin:0;font-size:1.55rem}header p{margin:4px 0 0}
     nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow:auto;padding:8px;background:#fff;border-bottom:1px solid var(--l)}
-    nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 12px;background:#edf1ee}nav button.on{background:var(--g);color:#fff}
+    nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 12px;background:#edf1ee;cursor:pointer}nav button.on{background:var(--g);color:#fff}
     main{max-width:1050px;margin:auto;padding:16px}.tool{display:none}.tool.on{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .card{background:#fff;border:1px solid var(--l);border-radius:10px;padding:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:4px}.wide{grid-column:1/-1}
-    label{font-size:.82rem;font-weight:650}input,select{width:100%;padding:9px;border:1px solid #aeb9b1;border-radius:6px;background:var(--p)}select:disabled{background:#e3e6e3;color:#6a716c;cursor:not-allowed}
-    button.action{border:0;border-radius:6px;padding:9px 12px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#e9eeea;color:#243128;border:1px solid #bcc7bf}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    label{font-size:.82rem;font-weight:650}input,select{width:100%;padding:9px;border:1px solid #aeb9b1;border-radius:6px;background:var(--p)}select:disabled,input:disabled{background:#e3e6e3;color:#6a716c;cursor:not-allowed}
+    button.action{border:0;border-radius:6px;padding:9px 12px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#e9eeea;color:#243128;border:1px solid #bcc7bf}button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
     .results{display:grid;gap:6px}.r{display:flex;justify-content:space-between;gap:10px;padding:8px;background:var(--o);border-radius:6px}.r span{color:#59645d;font-size:.84rem}.r b{text-align:right}.primary-result{font-size:1.2rem;border:2px solid var(--g)}
     .status{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#edf1ee;font-size:.84rem}.status.good{background:var(--o);color:#245b32}.status.bad{background:#fde5df;color:var(--bad)}.status.pending{background:#fff8d8;color:#725500}
     .err{color:var(--bad);margin-top:8px}.note{font-size:.82rem;color:#59645d}.check{display:flex;gap:7px;align-items:flex-start}.check input{width:auto;margin-top:3px}
@@ -100,7 +100,7 @@
   <section class="tool" id="settings" data-name="Maintenance">
     <h2>Maintenance Settings</h2>
     <div class="card">
-      <p class="settings-note"><strong>Local settings:</strong> changes on this page affect only this browser. They do not automatically update other team devices.</p>
+      <p class="settings-note"><strong>Restricted maintenance:</strong> this page is hidden and disabled until the administrator password is entered. Changes remain local to this browser and do not automatically update other team devices.</p>
       <div class="field" style="margin-bottom:14px">
         <label for="pitchWeightCorrectionSetting">BigBoi pitch-weight correction factor (%)</label>
         <input id="pitchWeightCorrectionSetting" type="number" inputmode="decimal" value="77.5" step="any">
@@ -110,7 +110,12 @@
       <h3>Pitch-rate table</h3>
       <p class="note">Rates are cells/mL/°P. Saving changes immediately recalculates Pitch Size and Brink Blender on this browser.</p>
       <div class="table-wrap"><table class="pitch-table"><thead><tr><th>°P</th><th>Ale</th><th>Lager</th><th>HAZY</th></tr></thead><tbody id="pitchTableBody"></tbody></table></div>
-      <div class="actions"><button class="action" id="savePitchTable" type="button">Save table</button><button class="action secondary" id="resetPitchTable" type="button">Reset defaults</button><button class="action secondary" id="copyPitchTable" type="button">Copy table JSON</button></div>
+      <div class="actions">
+        <button class="action" id="savePitchTable" type="button">Save table</button>
+        <button class="action secondary" id="resetPitchTable" type="button">Reset defaults</button>
+        <button class="action secondary" id="copyPitchTable" type="button">Copy table JSON</button>
+        <button class="action secondary" id="lockMaintenance" type="button">Lock maintenance</button>
+      </div>
       <p class="note" id="settingsStatus"></p>
     </div>
   </section>
@@ -127,6 +132,8 @@ const row=(label,result,cls='')=>`<div class="r ${cls}"><span>${label}</span><b>
 const LEGACY_SETTING_KEY='tsb-apply-95-viability-compensation';
 const PITCH_WEIGHT_SETTING_KEY='tsb-pitch-weight-correction-factor';
 const PITCH_TABLE_SETTING_KEY='tsb-pitch-rate-table-v1';
+const MAINTENANCE_SESSION_KEY='tsb-maintenance-unlocked';
+const MAINTENANCE_PASSWORD_HASH='c46611af798f5455e212dd8df07d1a80bc6f3c05c34474aa30fe6c7282c6a337';
 const DEFAULT_PITCH_TABLE=Object.freeze([
   {plato:7,Ale:1000000,Lager:1250000,HAZY:900000},{plato:8,Ale:1000000,Lager:1250000,HAZY:900000},{plato:9,Ale:1000000,Lager:1250000,HAZY:900000},{plato:10,Ale:1000000,Lager:1250000,HAZY:900000},
   {plato:11,Ale:1000000,Lager:1250000,HAZY:900000},{plato:12,Ale:1000000,Lager:1250000,HAZY:900000},{plato:13,Ale:1000000,Lager:1250000,HAZY:900000},{plato:14,Ale:1000000,Lager:1250000,HAZY:900000},
@@ -163,18 +170,25 @@ function recalculate(key){const calculator=calculators[key];$(calculator.error).
 function wireLive(key){const calculator=calculators[key];const form=$(calculator.form);form.addEventListener('submit',event=>event.preventDefault());let timer=null;const queue=event=>{invalidate(calculator.output,calculator.status,calculator.error);if(calculator.warning)calculator.warning();clearTimeout(timer);timer=setTimeout(()=>recalculate(key),event.type==='change'?0:180)};form.querySelectorAll('input,select').forEach(control=>{control.addEventListener('input',queue);control.addEventListener('change',queue)});recalculate(key)}
 function recalculatePitchTools(){recalculate('pitch');recalculate('blend')}
 function updatePitchSource(){const bigBoi=value('psource')==='bigboi';if(bigBoi)$('py').value='Ale';$('py').disabled=bigBoi;recalculate('pitch')}
-function renderPitchTable(){const body=$('pitchTableBody');body.innerHTML=getPitchTable().map((item,index)=>`<tr><td>${item.plato}</td>${['Ale','Lager','HAZY'].map(type=>`<td><input type="text" inputmode="decimal" data-row="${index}" data-type="${type}" value="${item[type]}"></td>`).join('')}</tr>`).join('')}
+function renderPitchTable(){const body=$('pitchTableBody');body.innerHTML=getPitchTable().map((item,index)=>`<tr><td>${item.plato}</td>${['Ale','Lager','HAZY'].map(type=>`<td><input type="text" inputmode="decimal" data-row="${index}" data-type="${type}" value="${item[type]}"></td>`).join('')}</tr>`).join('');setMaintenanceControlsEnabled(isMaintenanceUnlocked())}
 function readPitchTableEditor(){const table=cloneDefaultTable();$('pitchTableBody').querySelectorAll('input').forEach(input=>{table[Number(input.dataset.row)][input.dataset.type]=positive(input.value,`${input.dataset.type} rate at ${table[Number(input.dataset.row)].plato} °P`)});return table}
-function savePitchTable(){try{const table=readPitchTableEditor();localStorage.setItem(PITCH_TABLE_SETTING_KEY,JSON.stringify(table));$('settingsStatus').textContent='Pitch table saved on this browser.';recalculatePitchTools()}catch(error){$('settingsStatus').textContent=error.message}}
-function resetPitchTable(){localStorage.removeItem(PITCH_TABLE_SETTING_KEY);renderPitchTable();$('settingsStatus').textContent='Pitch table reset to deployed defaults on this browser.';recalculatePitchTools()}
-async function copyPitchTable(){try{const text=JSON.stringify(readPitchTableEditor(),null,2);await navigator.clipboard.writeText(text);$('settingsStatus').textContent='Pitch table JSON copied.'}catch(error){$('settingsStatus').textContent=`Could not copy: ${error.message}`}}
+function savePitchTable(){if(!isMaintenanceUnlocked())return;try{const table=readPitchTableEditor();localStorage.setItem(PITCH_TABLE_SETTING_KEY,JSON.stringify(table));$('settingsStatus').textContent='Pitch table saved on this browser.';recalculatePitchTools()}catch(error){$('settingsStatus').textContent=error.message}}
+function resetPitchTable(){if(!isMaintenanceUnlocked())return;localStorage.removeItem(PITCH_TABLE_SETTING_KEY);renderPitchTable();$('settingsStatus').textContent='Pitch table reset to deployed defaults on this browser.';recalculatePitchTools()}
+async function copyPitchTable(){if(!isMaintenanceUnlocked())return;try{const text=JSON.stringify(readPitchTableEditor(),null,2);await navigator.clipboard.writeText(text);$('settingsStatus').textContent='Pitch table JSON copied.'}catch(error){$('settingsStatus').textContent=`Could not copy: ${error.message}`}}
+function isMaintenanceUnlocked(){return sessionStorage.getItem(MAINTENANCE_SESSION_KEY)==='true'}
+async function sha256(text){const data=new TextEncoder().encode(text);const digest=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,'0')).join('')}
+function setMaintenanceControlsEnabled(enabled){document.querySelectorAll('#settings input,#settings button').forEach(control=>{control.disabled=!enabled})}
+function activateSection(section,button){document.querySelectorAll('.tool').forEach(item=>item.classList.remove('on'));document.querySelectorAll('nav button').forEach(item=>item.classList.remove('on'));section.classList.add('on');button.classList.add('on')}
+async function unlockMaintenance(button){if(isMaintenanceUnlocked()){setMaintenanceControlsEnabled(true);activateSection($('settings'),button);return}const password=window.prompt('Maintenance password:');if(password===null)return;try{if(await sha256(password)!==MAINTENANCE_PASSWORD_HASH){window.alert('Incorrect maintenance password.');return}sessionStorage.setItem(MAINTENANCE_SESSION_KEY,'true');button.textContent='Maintenance';setMaintenanceControlsEnabled(true);$('settingsStatus').textContent='Maintenance unlocked for this browser session.';activateSection($('settings'),button)}catch(error){window.alert(`Maintenance could not be unlocked: ${error.message}`)}}
+function lockMaintenance(){sessionStorage.removeItem(MAINTENANCE_SESSION_KEY);setMaintenanceControlsEnabled(false);if(maintenanceNavButton)maintenanceNavButton.textContent='🔒 Maintenance';activateSection($('pitch'),document.querySelector('nav button'));$('settingsStatus').textContent='Maintenance locked.'}
 const legacyBox=$('legacySetting'),pitchWeightBox=$('pitchWeightCorrectionSetting');
 legacyBox.checked=legacySetting();pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);
-legacyBox.addEventListener('change',()=>{localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='95% viability setting saved on this browser.';recalculate('pitch')});
-pitchWeightBox.addEventListener('change',()=>{const factor=Number(pitchWeightBox.value)/100;if(!Number.isFinite(factor)||factor<=0||factor>2){$('settingsStatus').textContent='Enter a correction between 0.1% and 200%.';pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);return}localStorage.setItem(PITCH_WEIGHT_SETTING_KEY,String(factor));$('settingsStatus').textContent='BigBoi correction saved on this browser.';recalculate('pitch')});
-$('psource').addEventListener('change',updatePitchSource);$('savePitchTable').addEventListener('click',savePitchTable);$('resetPitchTable').addEventListener('click',resetPitchTable);$('copyPitchTable').addEventListener('click',copyPitchTable);
-document.querySelectorAll('.tool').forEach((section,index)=>{const button=document.createElement('button');button.textContent=section.dataset.name;button.className=index?'':'on';button.onclick=()=>{document.querySelectorAll('.tool').forEach(item=>item.classList.remove('on'));document.querySelectorAll('nav button').forEach(item=>item.classList.remove('on'));section.classList.add('on');button.classList.add('on')};$('nav').append(button)});
-renderPitchTable();wireLive('pitch');wireLive('crop');wireLive('fv');wireLive('blend');updatePitchSource();
+legacyBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='95% viability setting saved on this browser.';recalculate('pitch')});
+pitchWeightBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;const factor=Number(pitchWeightBox.value)/100;if(!Number.isFinite(factor)||factor<=0||factor>2){$('settingsStatus').textContent='Enter a correction between 0.1% and 200%.';pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);return}localStorage.setItem(PITCH_WEIGHT_SETTING_KEY,String(factor));$('settingsStatus').textContent='BigBoi correction saved on this browser.';recalculate('pitch')});
+$('psource').addEventListener('change',updatePitchSource);$('savePitchTable').addEventListener('click',savePitchTable);$('resetPitchTable').addEventListener('click',resetPitchTable);$('copyPitchTable').addEventListener('click',copyPitchTable);$('lockMaintenance').addEventListener('click',lockMaintenance);
+let maintenanceNavButton=null;
+document.querySelectorAll('.tool').forEach((section,index)=>{const button=document.createElement('button');if(section.id==='settings'){maintenanceNavButton=button;button.textContent=isMaintenanceUnlocked()?'Maintenance':'🔒 Maintenance';button.onclick=()=>unlockMaintenance(button)}else{button.textContent=section.dataset.name;button.className=index?'':'on';button.onclick=()=>activateSection(section,button)}$('nav').append(button)});
+renderPitchTable();setMaintenanceControlsEnabled(isMaintenanceUnlocked());wireLive('pitch');wireLive('crop');wireLive('fv');wireLive('blend');updatePitchSource();
 </script>
 </body>
 </html>
