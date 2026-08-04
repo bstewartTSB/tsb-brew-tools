@@ -1,0 +1,6 @@
+{
+  "name": "tsb-brew-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
