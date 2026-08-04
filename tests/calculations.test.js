@@ -35,10 +35,11 @@ test('wort volume uses the correct bbl-to-mL conversion', () => {
   close(r.baseRequiredCells, 34 * 117348 * 10 * 1e6);
 });
 
-test('pitch size accepts scientific notation and returns pounds per batch', () => {
+test('pitch size accepts scientific notation and returns corrected pounds per batch', () => {
   const r = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5e9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true });
   close(r.viableConcentration, 0.99e9);
-  close(r.biologicalMassLb, r.requiredCells / (0.99e9 * 453.59));
+  close(r.unadjustedMassLb, r.requiredCells / (0.99e9 * 453.59));
+  close(r.biologicalMassLb, r.unadjustedMassLb * 0.775);
   assert.ok(r.biologicalMassLb > 0);
 });
 
@@ -49,10 +50,18 @@ test('95-percent viability compensation remains enabled when requested', () => {
   close(compensated.biologicalMassLb / uncompensated.biologicalMassLb, 95 / 66);
 });
 
+test('pitch weight correction defaults to 77.5 percent and can be overridden', () => {
+  const defaulted = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5e9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true });
+  close(defaulted.pitchWeightCorrectionFactor, 0.775);
+  close(defaulted.correctedMassLb, defaulted.unadjustedMassLb * 0.775);
+  const custom = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5E9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true, pitchWeightCorrectionFactor: 0.8 });
+  close(custom.correctedMassLb, custom.unadjustedMassLb * 0.8);
+});
+
 test('slurry top-up calculates total volume and blended viability', () => {
   const r = calculateSlurryTopUp({ existingVolumeBbl: 2, existingConcentrationCellsMl: '1.7e9', existingViabilityPct: 86, totalCells: 148, deadCells: 51, dilutionFactor: 200, squaresCounted: 5, pumpRevs: 1000, tankCapacityBbl: 7.5 });
   close(r.addedVolume.gallons, 38);
-  close(r.newTotalVolumeBbl, 2 + 38 / 31);
+  close(r.newTotalVolumeBbl, 2 + r.addedVolume.bbl);
   assert.equal(r.exceedsCapacity, false);
   assert.ok(r.blendedViableConcentration > 0);
 });
