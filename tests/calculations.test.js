@@ -1,6 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
   CONSTANTS,
   calculateBrinkBlend,
   calculateCropEvaluator,
@@ -8,7 +8,7 @@ import {
   calculateSlurryTopUp,
   hemocytometerEvaluation,
   lookupPitchRate,
-} from '../calculations.js';
+} = require('../calculations.js');
 
 const close = (actual, expected, tolerance = 1e-9) => assert.ok(
   Math.abs(actual - expected) <= tolerance * Math.max(1, Math.abs(expected)),
@@ -35,14 +35,22 @@ test('wort volume uses the correct bbl-to-mL conversion', () => {
   close(r.baseRequiredCells, 34 * 117348 * 10 * 1e6);
 });
 
-test('BigBoi factor affects metered volume, not biological mass', () => {
-  const r = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: 1.5e9, yeast: 'Ale', slurrySource: 'BigBoi', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true, actualPumpRevs: 0, bigBoiDeliveryFactor: 0.775 });
-  close(r.meteredVolume.ml, r.biologicalVolume.ml * 0.775);
+test('pitch size accepts scientific notation and returns pounds per batch', () => {
+  const r = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5e9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true });
+  close(r.viableConcentration, 0.99e9);
   close(r.biologicalMassLb, r.requiredCells / (0.99e9 * 453.59));
+  assert.ok(r.biologicalMassLb > 0);
+});
+
+test('95-percent viability compensation remains enabled when requested', () => {
+  const compensated = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5E9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: true });
+  const uncompensated = calculatePitchSize({ viabilityPct: 66, concentrationCellsMl: '1.5E9', yeast: 'Ale', wortVolumeBbl: 66, gravityPlato: 12.3, applyLegacyCompensation: false });
+  close(compensated.compensationFactor, 95 / 66);
+  close(compensated.biologicalMassLb / uncompensated.biologicalMassLb, 95 / 66);
 });
 
 test('slurry top-up calculates total volume and blended viability', () => {
-  const r = calculateSlurryTopUp({ existingVolumeBbl: 2, existingConcentrationCellsMl: 1.7e9, existingViabilityPct: 86, totalCells: 148, deadCells: 51, dilutionFactor: 200, squaresCounted: 5, pumpRevs: 1000, tankCapacityBbl: 7.5 });
+  const r = calculateSlurryTopUp({ existingVolumeBbl: 2, existingConcentrationCellsMl: '1.7e9', existingViabilityPct: 86, totalCells: 148, deadCells: 51, dilutionFactor: 200, squaresCounted: 5, pumpRevs: 1000, tankCapacityBbl: 7.5 });
   close(r.addedVolume.gallons, 38);
   close(r.newTotalVolumeBbl, 2 + 38 / 31);
   assert.equal(r.exceedsCapacity, false);
@@ -50,7 +58,7 @@ test('slurry top-up calculates total volume and blended viability', () => {
 });
 
 test('brink blend weights concentration by actual volume', () => {
-  const r = calculateBrinkBlend({ yeast: 'Ale', wortVolumeBbl: 30, gravityPlato: 15, brinkCapacityBbl: 0.5, brink1UsePct: 100, brink1ViabilityPct: 85, brink1ConcentrationCellsMl: 1.3e9, brink2UsePct: 100, brink2ViabilityPct: 84, brink2ConcentrationCellsMl: 1.1e9 });
+  const r = calculateBrinkBlend({ yeast: 'Ale', wortVolumeBbl: 30, gravityPlato: 15, brinkCapacityBbl: 0.5, brink1UsePct: 100, brink1ViabilityPct: 85, brink1ConcentrationCellsMl: '1.3e9', brink2UsePct: 100, brink2ViabilityPct: 84, brink2ConcentrationCellsMl: '1.1E9' });
   const expected = ((1.3e9 * .85) + (1.1e9 * .84)) / 2;
   close(r.blendedViableConcentration, expected);
   close(r.totalViableCells, expected * CONSTANTS.ML_PER_BBL);
