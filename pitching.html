@@ -116,6 +116,14 @@
         <button class="action secondary" id="copyPitchTable" type="button">Copy table JSON</button>
         <button class="action secondary" id="lockMaintenance" type="button">Lock maintenance</button>
       </div>
+      <h3>Change maintenance password</h3>
+      <p class="note">The replacement password is saved only in this browser. The deployed fallback password remains available on other devices unless the website code is updated.</p>
+      <div class="fields">
+        <div class="field"><label for="currentMaintenancePassword">Current password</label><input id="currentMaintenancePassword" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="newMaintenancePassword">New password</label><input id="newMaintenancePassword" type="password" autocomplete="new-password"></div>
+        <div class="field wide"><label for="confirmMaintenancePassword">Confirm new password</label><input id="confirmMaintenancePassword" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="actions"><button class="action" id="changeMaintenancePassword" type="button">Change password</button></div>
       <p class="note" id="settingsStatus"></p>
     </div>
   </section>
@@ -133,7 +141,8 @@ const LEGACY_SETTING_KEY='tsb-apply-95-viability-compensation';
 const PITCH_WEIGHT_SETTING_KEY='tsb-pitch-weight-correction-factor';
 const PITCH_TABLE_SETTING_KEY='tsb-pitch-rate-table-v1';
 const MAINTENANCE_SESSION_KEY='tsb-maintenance-unlocked';
-const MAINTENANCE_PASSWORD_HASH='c46611af798f5455e212dd8df07d1a80bc6f3c05c34474aa30fe6c7282c6a337';
+const MAINTENANCE_PASSWORD_STORAGE_KEY='tsb-maintenance-password-hash';
+const DEFAULT_MAINTENANCE_PASSWORD_HASH='c46611af798f5455e212dd8df07d1a80bc6f3c05c34474aa30fe6c7282c6a337';
 const DEFAULT_PITCH_TABLE=Object.freeze([
   {plato:7,Ale:1000000,Lager:1250000,HAZY:900000},{plato:8,Ale:1000000,Lager:1250000,HAZY:900000},{plato:9,Ale:1000000,Lager:1250000,HAZY:900000},{plato:10,Ale:1000000,Lager:1250000,HAZY:900000},
   {plato:11,Ale:1000000,Lager:1250000,HAZY:900000},{plato:12,Ale:1000000,Lager:1250000,HAZY:900000},{plato:13,Ale:1000000,Lager:1250000,HAZY:900000},{plato:14,Ale:1000000,Lager:1250000,HAZY:900000},
@@ -176,16 +185,34 @@ function savePitchTable(){if(!isMaintenanceUnlocked())return;try{const table=rea
 function resetPitchTable(){if(!isMaintenanceUnlocked())return;localStorage.removeItem(PITCH_TABLE_SETTING_KEY);renderPitchTable();$('settingsStatus').textContent='Pitch table reset to deployed defaults on this browser.';recalculatePitchTools()}
 async function copyPitchTable(){if(!isMaintenanceUnlocked())return;try{const text=JSON.stringify(readPitchTableEditor(),null,2);await navigator.clipboard.writeText(text);$('settingsStatus').textContent='Pitch table JSON copied.'}catch(error){$('settingsStatus').textContent=`Could not copy: ${error.message}`}}
 function isMaintenanceUnlocked(){return sessionStorage.getItem(MAINTENANCE_SESSION_KEY)==='true'}
+function maintenancePasswordHash(){return localStorage.getItem(MAINTENANCE_PASSWORD_STORAGE_KEY)||DEFAULT_MAINTENANCE_PASSWORD_HASH}
 async function sha256(text){const data=new TextEncoder().encode(text);const digest=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,'0')).join('')}
 function setMaintenanceControlsEnabled(enabled){document.querySelectorAll('#settings input,#settings button').forEach(control=>{control.disabled=!enabled})}
 function activateSection(section,button){document.querySelectorAll('.tool').forEach(item=>item.classList.remove('on'));document.querySelectorAll('nav button').forEach(item=>item.classList.remove('on'));section.classList.add('on');button.classList.add('on')}
-async function unlockMaintenance(button){if(isMaintenanceUnlocked()){setMaintenanceControlsEnabled(true);activateSection($('settings'),button);return}const password=window.prompt('Maintenance password:');if(password===null)return;try{if(await sha256(password)!==MAINTENANCE_PASSWORD_HASH){window.alert('Incorrect maintenance password.');return}sessionStorage.setItem(MAINTENANCE_SESSION_KEY,'true');button.textContent='Maintenance';setMaintenanceControlsEnabled(true);$('settingsStatus').textContent='Maintenance unlocked for this browser session.';activateSection($('settings'),button)}catch(error){window.alert(`Maintenance could not be unlocked: ${error.message}`)}}
+async function unlockMaintenance(button){if(isMaintenanceUnlocked()){setMaintenanceControlsEnabled(true);activateSection($('settings'),button);return}const password=window.prompt('Maintenance password:\nHint: Just call me. -BS');if(password===null)return;try{if(await sha256(password)!==maintenancePasswordHash()){window.alert('Incorrect maintenance password.\n\nHint: Just call me. -BS');return}sessionStorage.setItem(MAINTENANCE_SESSION_KEY,'true');button.textContent='Maintenance';setMaintenanceControlsEnabled(true);$('settingsStatus').textContent='Maintenance unlocked for this browser session.';activateSection($('settings'),button)}catch(error){window.alert(`Maintenance could not be unlocked: ${error.message}`)}}
 function lockMaintenance(){sessionStorage.removeItem(MAINTENANCE_SESSION_KEY);setMaintenanceControlsEnabled(false);if(maintenanceNavButton)maintenanceNavButton.textContent='🔒 Maintenance';activateSection($('pitch'),document.querySelector('nav button'));$('settingsStatus').textContent='Maintenance locked.'}
+async function changeMaintenancePassword(){
+  if(!isMaintenanceUnlocked())return;
+  const current=$('currentMaintenancePassword').value;
+  const next=$('newMaintenancePassword').value;
+  const confirmation=$('confirmMaintenancePassword').value;
+  if(!current||!next||!confirmation){$('settingsStatus').textContent='Enter the current password, new password, and confirmation.';return}
+  if(next.length<8){$('settingsStatus').textContent='The new password must contain at least 8 characters.';return}
+  if(next!==confirmation){$('settingsStatus').textContent='The new passwords do not match.';return}
+  try{
+    if(await sha256(current)!==maintenancePasswordHash()){$('settingsStatus').textContent='The current maintenance password is incorrect.';return}
+    localStorage.setItem(MAINTENANCE_PASSWORD_STORAGE_KEY,await sha256(next));
+    $('currentMaintenancePassword').value='';
+    $('newMaintenancePassword').value='';
+    $('confirmMaintenancePassword').value='';
+    $('settingsStatus').textContent='Maintenance password changed on this browser.';
+  }catch(error){$('settingsStatus').textContent=`Password could not be changed: ${error.message}`}
+}
 const legacyBox=$('legacySetting'),pitchWeightBox=$('pitchWeightCorrectionSetting');
 legacyBox.checked=legacySetting();pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);
 legacyBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='95% viability setting saved on this browser.';recalculate('pitch')});
 pitchWeightBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;const factor=Number(pitchWeightBox.value)/100;if(!Number.isFinite(factor)||factor<=0||factor>2){$('settingsStatus').textContent='Enter a correction between 0.1% and 200%.';pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);return}localStorage.setItem(PITCH_WEIGHT_SETTING_KEY,String(factor));$('settingsStatus').textContent='BigBoi correction saved on this browser.';recalculate('pitch')});
-$('psource').addEventListener('change',updatePitchSource);$('savePitchTable').addEventListener('click',savePitchTable);$('resetPitchTable').addEventListener('click',resetPitchTable);$('copyPitchTable').addEventListener('click',copyPitchTable);$('lockMaintenance').addEventListener('click',lockMaintenance);
+$('psource').addEventListener('change',updatePitchSource);$('savePitchTable').addEventListener('click',savePitchTable);$('resetPitchTable').addEventListener('click',resetPitchTable);$('copyPitchTable').addEventListener('click',copyPitchTable);$('lockMaintenance').addEventListener('click',lockMaintenance);$('changeMaintenancePassword').addEventListener('click',changeMaintenancePassword);
 let maintenanceNavButton=null;
 document.querySelectorAll('.tool').forEach((section,index)=>{const button=document.createElement('button');if(section.id==='settings'){maintenanceNavButton=button;button.textContent=isMaintenanceUnlocked()?'Maintenance':'🔒 Maintenance';button.onclick=()=>unlockMaintenance(button)}else{button.textContent=section.dataset.name;button.className=index?'':'on';button.onclick=()=>activateSection(section,button)}$('nav').append(button)});
 renderPitchTable();setMaintenanceControlsEnabled(isMaintenanceUnlocked());wireLive('pitch');wireLive('crop');wireLive('fv');wireLive('blend');updatePitchSource();
