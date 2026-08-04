@@ -15,7 +15,10 @@
     GRAMS_PER_LB: 453.59,
     PUMP_GAL_PER_REV: 0.038,
     HEMOCYTOMETER_SQUARE_ML: 0.000004,
+    DEFAULT_PITCH_WEIGHT_CORRECTION_FACTOR: 0.775,
   });
+
+  const PITCH_WEIGHT_CORRECTION_KEY = 'tsb-pitch-weight-correction-factor';
 
   const PITCH_RATE_TABLE = Object.freeze([
     { plato: 7, Ale: 1000000, Lager: 1250000, HAZY: 900000 },
@@ -63,6 +66,69 @@
     return map[normalized];
   }
 
+  function getStoredPitchWeightCorrectionFactor() {
+    try {
+      if (typeof globalThis !== 'undefined' && globalThis.localStorage) {
+        const stored = globalThis.localStorage.getItem(PITCH_WEIGHT_CORRECTION_KEY);
+        if (stored !== null) {
+          const parsed = Number(stored);
+          if (Number.isFinite(parsed) && parsed > 0 && parsed <= 2) return parsed;
+        }
+      }
+    } catch (_) {
+      // Browser storage can be unavailable in private/restricted contexts.
+    }
+    return CONSTANTS.DEFAULT_PITCH_WEIGHT_CORRECTION_FACTOR;
+  }
+
+  function resolvePitchWeightCorrectionFactor(value) {
+    if (value === undefined || value === null || value === '') return getStoredPitchWeightCorrectionFactor();
+    return number(value, 'Pitch weight correction factor', { min: 0, max: 2 });
+  }
+
+  function installMaintenanceSetting() {
+    if (typeof document === 'undefined') return;
+    const maintenanceCard = document.querySelector('#settings .card');
+    const legacySetting = document.getElementById('legacySetting');
+    if (!maintenanceCard || !legacySetting || document.getElementById('pitchWeightCorrectionSetting')) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'field';
+    wrapper.style.marginTop = '14px';
+    wrapper.innerHTML = `
+      <label for="pitchWeightCorrectionSetting">Pitch weight correction factor (%)</label>
+      <input id="pitchWeightCorrectionSetting" type="number" min="0.1" max="200" step="0.1">
+      <p class="note">Applied only to the final pounds-of-yeast-per-batch result. Example: 77.5% multiplies the calculated pounds by 0.775.</p>`;
+
+    const legacyLabel = legacySetting.closest('label');
+    maintenanceCard.insertBefore(wrapper, legacyLabel || maintenanceCard.lastElementChild);
+
+    const input = document.getElementById('pitchWeightCorrectionSetting');
+    input.value = (getStoredPitchWeightCorrectionFactor() * 100).toFixed(1);
+    input.addEventListener('change', () => {
+      const factor = Number(input.value) / 100;
+      const status = document.getElementById('settingsStatus');
+      if (!Number.isFinite(factor) || factor <= 0 || factor > 2) {
+        if (status) status.textContent = 'Enter a correction between 0.1% and 200%.';
+        input.value = (getStoredPitchWeightCorrectionFactor() * 100).toFixed(1);
+        return;
+      }
+      try {
+        globalThis.localStorage.setItem(PITCH_WEIGHT_CORRECTION_KEY, String(factor));
+      } catch (_) {
+        // The calculation still uses the current value in normal browser contexts.
+      }
+      if (status) status.textContent = 'Saved on this device.';
+      const pitchForm = document.getElementById('pitchF');
+      if (pitchForm) pitchForm.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installMaintenanceSetting);
+    else installMaintenanceSetting();
+  }
+
   function lookupPitchRate(platoInput, yeastInput) {
     const plato = number(platoInput, 'Starting gravity', { min: 0 });
     const type = yeastType(yeastInput);
@@ -105,13 +171,27 @@
     return { ml: volumeMl, liters: volumeMl / 1000, hl: volumeMl / CONSTANTS.ML_PER_HL, bbl: volumeMl / CONSTANTS.ML_PER_BBL, gallons: volumeMl / CONSTANTS.ML_PER_GAL, halfBblBrinks: volumeMl / CONSTANTS.ML_PER_BBL * 2 };
   }
 
-  function calculatePitchSize({ viabilityPct, concentrationCellsMl, yeast, wortVolumeBbl, gravityPlato, applyLegacyCompensation = true }) {
+  function calculatePitchSize({ viabilityPct, concentrationCellsMl, yeast, wortVolumeBbl, gravityPlato, applyLegacyCompensation = true, pitchWeightCorrectionFactor = null }) {
     const viability = percent(viabilityPct, 'Viability') / 100;
     const concentration = number(concentrationCellsMl, 'Cell concentration', { min: 0 });
+    const correctionFactor = resolvePitchWeightCorrectionFactor(pitchWeightCorrectionFactor);
     const viableConcentration = concentration * viability;
     const viableCellsPerLb = viableConcentration * CONSTANTS.GRAMS_PER_LB;
     const needs = requiredCells({ wortVolumeBbl, gravityPlato, yeast, lowViabilityPct: viabilityPct, applyLegacyCompensation });
-    return { viability, totalConcentration: concentration, viableConcentration, viableCellsPerLb, ...needs, biologicalMassLb: needs.requiredCells / viableCellsPerLb, biologicalVolume: volumeConversions(needs.requiredCells / viableConcentration) };
+    const unadjustedMassLb = needs.requiredCells / viableCellsPerLb;
+    const correctedMassLb = unadjustedMassLb * correctionFactor;
+    return {
+      viability,
+      totalConcentration: concentration,
+      viableConcentration,
+      viableCellsPerLb,
+      ...needs,
+      pitchWeightCorrectionFactor: correctionFactor,
+      unadjustedMassLb,
+      correctedMassLb,
+      biologicalMassLb: correctedMassLb,
+      biologicalVolume: volumeConversions(needs.requiredCells / viableConcentration),
+    };
   }
 
   function calculateCropEvaluator({ totalCells, deadCells, dilutionFactor = 200, squaresCounted = 5, yeast, wortVolumeBbl, gravityPlato, applyLegacyCompensation = true, pumpRevs = 0 }) {
@@ -171,5 +251,16 @@
     return { ...needs, totalPitchedVolume: volumeConversions(totalVolumeMl), totalViableCells, blendedViableConcentration, pitchFraction: needs.requiredCells > 0 ? totalViableCells / needs.requiredCells : 0, requiredBlendVolume: volumeConversions(requiredBlendVolumeMl), additionalBlendVolume: volumeConversions(Math.max(0, requiredBlendVolumeMl - totalVolumeMl)) };
   }
 
-  return Object.freeze({ CONSTANTS, lookupPitchRate, hemocytometerEvaluation, calculatePitchSize, calculateCropEvaluator, calculateFvCellCounter, calculateSlurryTopUp, calculateBrinkBlend });
+  return Object.freeze({
+    CONSTANTS,
+    PITCH_WEIGHT_CORRECTION_KEY,
+    getStoredPitchWeightCorrectionFactor,
+    lookupPitchRate,
+    hemocytometerEvaluation,
+    calculatePitchSize,
+    calculateCropEvaluator,
+    calculateFvCellCounter,
+    calculateSlurryTopUp,
+    calculateBrinkBlend,
+  });
 }));
