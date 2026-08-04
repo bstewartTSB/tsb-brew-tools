@@ -11,7 +11,7 @@
     nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 12px;background:#edf1ee}nav button.on{background:var(--g);color:#fff}
     main{max-width:1050px;margin:auto;padding:16px}.tool{display:none}.tool.on{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .card{background:#fff;border:1px solid var(--l);border-radius:10px;padding:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:4px}.wide{grid-column:1/-1}
-    label{font-size:.82rem;font-weight:650}input,select{width:100%;padding:9px;border:1px solid #aeb9b1;border-radius:6px;background:var(--p)}
+    label{font-size:.82rem;font-weight:650}input,select{width:100%;padding:9px;border:1px solid #aeb9b1;border-radius:6px;background:var(--p)}select:disabled{background:#e3e6e3;color:#6a716c;cursor:not-allowed}
     button.go{margin-top:12px;border:0;border-radius:6px;padding:10px 14px;background:var(--g);color:#fff;font-weight:700}.results{display:grid;gap:6px}
     .r{display:flex;justify-content:space-between;gap:10px;padding:8px;background:var(--o);border-radius:6px}.r span{color:#59645d;font-size:.84rem}.r b{text-align:right}.primary-result{font-size:1.2rem;border:2px solid var(--g)}
     .err{color:#8a2414;margin-top:8px}.note{font-size:.82rem;color:#59645d}.check{display:flex;gap:7px;align-items:flex-start}.check input{width:auto;margin-top:3px}
@@ -30,7 +30,8 @@
         <div class="fields">
           <div class="field"><label for="pv">Viability (%)</label><input id="pv" type="number" inputmode="decimal" value="66" step="any"></div>
           <div class="field"><label for="pc">Cell concentration (cells/mL)</label><input id="pc" type="text" inputmode="decimal" value="1.5e9" placeholder="Example: 1.5e9"></div>
-          <div class="field"><label for="py">Yeast</label><select id="py"><option>Ale</option><option>Lager</option><option>HAZY</option></select></div>
+          <div class="field"><label for="psource">Yeast source</label><select id="psource"><option value="bigboi">BigBoi</option><option value="brinks">Brinks</option></select></div>
+          <div class="field"><label for="py">Yeast type</label><select id="py"><option>Ale</option><option>Lager</option><option>HAZY</option></select></div>
           <div class="field"><label for="pvol">Wort volume (bbl)</label><input id="pvol" type="number" inputmode="decimal" value="66" step="any"></div>
           <div class="field wide"><label for="pg">Gravity (°P)</label><input id="pg" type="number" inputmode="decimal" value="12.3" step="any"></div>
         </div>
@@ -40,8 +41,8 @@
     </div>
   </section>
 
-  <section class="tool" id="crop" data-name="Crop Evaluator">
-    <h2>Keg Brink Crop Evaluator</h2>
+  <section class="tool" id="crop" data-name="Slurry Crop Evaluator">
+    <h2>Slurry Crop Evaluator</h2>
     <div class="grid">
       <form class="card" id="cropF" novalidate>
         <div class="fields">
@@ -100,6 +101,11 @@
     <h2>Maintenance Settings</h2>
     <div class="card">
       <p class="settings-note">These settings are stored only in this browser. They are not shown on the operating calculator pages.</p>
+      <div class="field" style="margin-bottom:14px">
+        <label for="pitchWeightCorrectionSetting">BigBoi pitch-weight correction factor (%)</label>
+        <input id="pitchWeightCorrectionSetting" type="number" inputmode="decimal" value="77.5" step="any">
+        <p class="note">Applied only when the Pitch Size yeast source is BigBoi. Brinks use 100% of the calculated pitch weight.</p>
+      </div>
       <label class="check"><input id="legacySetting" type="checkbox">Apply the workbook’s additional compensation to a 95% viability basis when viability is below 95%.</label>
       <p class="note" id="settingsStatus"></p>
     </div>
@@ -114,8 +120,17 @@ const pct=n=>(n*100).toFixed(1)+'%';
 const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
 const row=(label,result,cls='')=>`<div class="r ${cls}"><span>${label}</span><b>${result}</b></div>`;
 const LEGACY_SETTING_KEY='tsb-apply-95-viability-compensation';
+const PITCH_WEIGHT_SETTING_KEY='tsb-pitch-weight-correction-factor';
 function legacySetting(){const stored=localStorage.getItem(LEGACY_SETTING_KEY);return stored===null?true:stored==='true'}
-const legacyBox=$('legacySetting');legacyBox.checked=legacySetting();legacyBox.addEventListener('change',()=>{localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='Saved on this device.';submit('pitchF')});
+function storedPitchWeightFactor(){const stored=Number(localStorage.getItem(PITCH_WEIGHT_SETTING_KEY));return Number.isFinite(stored)&&stored>0&&stored<=2?stored:0.775}
+const legacyBox=$('legacySetting');
+const pitchWeightBox=$('pitchWeightCorrectionSetting');
+legacyBox.checked=legacySetting();
+pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);
+legacyBox.addEventListener('change',()=>{localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='Saved on this device.';submit('pitchF')});
+pitchWeightBox.addEventListener('change',()=>{const factor=Number(pitchWeightBox.value)/100;if(!Number.isFinite(factor)||factor<=0||factor>2){$('settingsStatus').textContent='Enter a correction between 0.1% and 200%.';pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);return}localStorage.setItem(PITCH_WEIGHT_SETTING_KEY,String(factor));$('settingsStatus').textContent='Saved on this device.';submit('pitchF')});
+function updatePitchSource(){const bigBoi=value('psource')==='bigboi';if(bigBoi)$('py').value='Ale';$('py').disabled=bigBoi;submit('pitchF')}
+$('psource').addEventListener('change',updatePitchSource);
 
 document.querySelectorAll('.tool').forEach((section,index)=>{const button=document.createElement('button');button.textContent=section.dataset.name;button.className=index?'':'on';button.onclick=()=>{document.querySelectorAll('.tool').forEach(item=>item.classList.remove('on'));document.querySelectorAll('nav button').forEach(item=>item.classList.remove('on'));section.classList.add('on');button.classList.add('on')};$('nav').append(button)});
 
@@ -127,12 +142,13 @@ function fvWarnings(){const messages=[];if(Number(value('fd'))!==0)messages.push
 ['cf','cs'].forEach(id=>$(id).addEventListener('input',cropWarnings));
 ['fd','ff','fs'].forEach(id=>$(id).addEventListener('input',fvWarnings));
 
-bind('pitchF','pe','pr',()=>{const result=calculatePitchSize({viabilityPct:value('pv'),concentrationCellsMl:value('pc'),yeast:value('py'),wortVolumeBbl:value('pvol'),gravityPlato:value('pg'),applyLegacyCompensation:legacySetting()});return[
+bind('pitchF','pe','pr',()=>{const source=value('psource');const pitchWeightFactor=source==='bigboi'?storedPitchWeightFactor():1;const result=calculatePitchSize({viabilityPct:value('pv'),concentrationCellsMl:value('pc'),yeast:value('py'),wortVolumeBbl:value('pvol'),gravityPlato:value('pg'),applyLegacyCompensation:legacySetting(),pitchWeightCorrectionFactor:pitchWeightFactor});return[
   row('Yeast required per batch',Math.ceil(result.biologicalMassLb)+' lb','primary-result'),
+  row('Yeast source',source==='bigboi'?'BigBoi':'Brinks'),
   row('Viable concentration',sci(result.viableConcentration)+' cells/mL'),
   row('Required viable cells',sci(result.requiredCells)),
   row('95% compensation factor',result.compensationFactor.toFixed(3)+'×'),
-  row('Pitch-weight correction',pct(result.pitchWeightCorrectionFactor))
+  row('Pitch-weight correction',source==='bigboi'?pct(result.pitchWeightCorrectionFactor):'Not applied')
 ]});
 
 bind('cropF','ce','cro',()=>{cropWarnings();const result=hemocytometerEvaluation({totalCells:value('ct'),deadCells:value('cd'),dilutionFactor:value('cf'),squaresCounted:value('cs')});return[
@@ -155,6 +171,7 @@ bind('blendF','be','bro',()=>{const result=calculateBrinkBlend({yeast:value('by'
   row('Pitched volume',fmt(result.totalPitchedVolume.gallons)+' gal'),
   row('Additional blend needed',fmt(result.additionalBlendVolume.gallons)+' gal')
 ]});
+updatePitchSource();
 </script>
 </body>
 </html>
