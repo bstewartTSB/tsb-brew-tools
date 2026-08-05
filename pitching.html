@@ -22,7 +22,7 @@
   </style>
 </head>
 <body>
-<header><h1>Third Space Yeast Tools</h1><p>Browser-based replacement for Pitching Rate v2.5</p></header>
+<header><h1>Third Space Yeast Tools</h1><p>Browser-based Pitching Rate v3.0</p></header>
 <nav id="nav"></nav>
 <main>
   <section class="tool on" id="pitch" data-name="Pitch Size">
@@ -35,7 +35,7 @@
           <div class="field"><label for="psource">Yeast source</label><select id="psource"><option value="bigboi">BigBoi</option><option value="brinks">Brinks</option></select></div>
           <div class="field"><label for="py">Yeast type</label><select id="py"><option>Ale</option><option>Lager</option><option>HAZY</option></select></div>
           <div class="field"><label for="pvol">Wort volume (bbl)</label><input id="pvol" type="number" inputmode="decimal" value="66" step="any"></div>
-          <div class="field wide"><label for="pg">Gravity (°P)</label><input id="pg" type="number" inputmode="decimal" value="12.3" step="any"></div>
+          <div class="field wide"><label for="pg">Wort Gravity (°P)</label><input id="pg" type="number" inputmode="decimal" value="12.3" step="any"></div>
         </div>
         <div class="err" id="pe"></div>
       </form>
@@ -44,13 +44,13 @@
   </section>
 
   <section class="tool" id="crop" data-name="Slurry Crop Evaluator">
-    <h2>Slurry Crop Evaluator</h2>
+    <h2>Slurry or Crop Evaluator</h2>
     <div class="grid">
       <form class="card live-form" id="cropF" novalidate>
         <div class="fields">
           <div class="field"><label for="ct">Total cells</label><input id="ct" type="number" inputmode="decimal" value="139" step="any"></div>
           <div class="field"><label for="cd">Dead/dyed cells</label><input id="cd" type="number" inputmode="decimal" value="31" step="any"></div>
-          <div class="field"><label for="cf">Dilution</label><input id="cf" type="number" inputmode="decimal" value="200" step="any"></div>
+          <div class="field"><label for="cf">Dilution Ratio</label><input id="cf" type="number" inputmode="decimal" value="200" step="any"></div>
           <div class="field"><label for="cs">Squares counted</label><input id="cs" type="number" inputmode="decimal" value="5" step="any"></div>
         </div>
         <div class="warn" id="cw" role="status"></div><div class="err" id="ce"></div>
@@ -66,7 +66,7 @@
         <div class="fields">
           <div class="field"><label for="ft">Total cells</label><input id="ft" type="number" inputmode="decimal" value="469" step="any"></div>
           <div class="field"><label for="fd">Dead/dyed cells</label><input id="fd" type="number" inputmode="decimal" value="0" step="any"></div>
-          <div class="field"><label for="ff">Dilution</label><input id="ff" type="number" inputmode="decimal" value="10" step="any"></div>
+          <div class="field"><label for="ff">Dilution Ratio</label><input id="ff" type="number" inputmode="decimal" value="10" step="any"></div>
           <div class="field"><label for="fs">Squares counted</label><input id="fs" type="number" inputmode="decimal" value="25" step="any"></div>
         </div>
         <div class="warn" id="fw" role="status"></div><div class="err" id="fe"></div>
@@ -86,10 +86,10 @@
           <div class="field"><label for="bc">Each brink capacity (bbl)</label><input id="bc" type="number" inputmode="decimal" value="0.5" step="any"></div>
           <div class="field"><label for="b1u">Brink 1 use (%)</label><input id="b1u" type="number" inputmode="decimal" value="100" step="any"></div>
           <div class="field"><label for="b1v">Brink 1 viability (%)</label><input id="b1v" type="number" inputmode="decimal" value="85" step="any"></div>
-          <div class="field wide"><label for="b1c">Brink 1 concentration</label><input id="b1c" type="text" inputmode="decimal" value="1.3e9"></div>
+          <div class="field wide"><label for="b1c">Brink 1 concentration [cells/mL]</label><input id="b1c" type="text" inputmode="decimal" value="1.3e9"></div>
           <div class="field"><label for="b2u">Brink 2 use (%)</label><input id="b2u" type="number" inputmode="decimal" value="100" step="any"></div>
           <div class="field"><label for="b2v">Brink 2 viability (%)</label><input id="b2v" type="number" inputmode="decimal" value="84" step="any"></div>
-          <div class="field wide"><label for="b2c">Brink 2 concentration</label><input id="b2c" type="text" inputmode="decimal" value="1.1e9"></div>
+          <div class="field wide"><label for="b2c">Brink 2 concentration [cells/mL]</label><input id="b2c" type="text" inputmode="decimal" value="1.1e9"></div>
         </div>
         <div class="err" id="be"></div>
       </form>
