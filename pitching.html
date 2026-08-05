@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Third Space Yeast Tools</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#17211b;background:#f3f6f3;--g:#1e7a3b;--p:#fff0dc;--o:#e4f2df;--l:#d5ddd7;--w:#fff4ce;--wr:#8a5a00;--bad:#8a2414}
+    *{box-sizing:border-box}body{margin:0}header{background:var(--g);color:#fff;padding:18px 20px}h1{margin:0;font-size:1.55rem}header p{margin:4px 0 0}
+    nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow:auto;padding:8px;background:#fff;border-bottom:1px solid var(--l)}
+    nav button{white-space:nowrap;border:0;border-radius:20px;padding:9px 12px;background:#edf1ee;cursor:pointer}nav button.on{background:var(--g);color:#fff}
+    main{max-width:1050px;margin:auto;padding:16px}.tool{display:none}.tool.on{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .card{background:#fff;border:1px solid var(--l);border-radius:10px;padding:14px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:grid;gap:4px}.wide{grid-column:1/-1}
+    label{font-size:.82rem;font-weight:650}input,select{width:100%;padding:9px;border:1px solid #aeb9b1;border-radius:6px;background:var(--p)}select:disabled,input:disabled{background:#e3e6e3;color:#6a716c;cursor:not-allowed}
+    button.action{border:0;border-radius:6px;padding:9px 12px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#e9eeea;color:#243128;border:1px solid #bcc7bf}button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .results{display:grid;gap:6px}.r{display:flex;justify-content:space-between;gap:10px;padding:8px;background:var(--o);border-radius:6px}.r span{color:#59645d;font-size:.84rem}.r b{text-align:right}.primary-result{font-size:1.2rem;border:2px solid var(--g)}
+    .status{margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#edf1ee;font-size:.84rem}.status.good{background:var(--o);color:#245b32}.status.bad{background:#fde5df;color:var(--bad)}.status.pending{background:#fff8d8;color:#725500}
+    .err{color:var(--bad);margin-top:8px}.note{font-size:.82rem;color:#59645d}.check{display:flex;gap:7px;align-items:flex-start}.check input{width:auto;margin-top:3px}
+    .settings-note{padding:10px;background:#fff8d8;border-radius:6px}.warn{display:none;margin-top:10px;padding:9px 11px;border:1px solid #e4c366;border-radius:6px;background:var(--w);color:var(--wr);font-size:.86rem}.warn.on{display:block}.warn div+div{margin-top:4px}
+    .table-wrap{overflow:auto;margin-top:12px;border:1px solid var(--l);border-radius:8px}.pitch-table{width:100%;border-collapse:collapse;min-width:580px}.pitch-table th,.pitch-table td{padding:6px;border-bottom:1px solid var(--l);text-align:right}.pitch-table th:first-child,.pitch-table td:first-child{text-align:center}.pitch-table th{position:sticky;top:0;background:#edf1ee}.pitch-table input{min-width:110px;padding:7px;text-align:right}
+    @media(max-width:760px){.grid,.fields{grid-template-columns:1fr}.wide{grid-column:auto}}
+  </style>
+</head>
+<body>
+<header><h1>Third Space Yeast Tools</h1><p>Browser-based replacement for Pitching Rate v2.5</p></header>
+<nav id="nav"></nav>
+<main>
+  <section class="tool on" id="pitch" data-name="Pitch Size">
+    <h2>Pitch Size Calculator</h2>
+    <div class="grid">
+      <form class="card live-form" id="pitchF" novalidate>
+        <div class="fields">
+          <div class="field"><label for="pv">Viability (%)</label><input id="pv" type="number" inputmode="decimal" value="66" step="any"></div>
+          <div class="field"><label for="pc">Cell concentration (cells/mL)</label><input id="pc" type="text" inputmode="decimal" value="1.5e9" placeholder="Example: 1.5e9"></div>
+          <div class="field"><label for="psource">Yeast source</label><select id="psource"><option value="bigboi">BigBoi</option><option value="brinks">Brinks</option></select></div>
+          <div class="field"><label for="py">Yeast type</label><select id="py"><option>Ale</option><option>Lager</option><option>HAZY</option></select></div>
+          <div class="field"><label for="pvol">Wort volume (bbl)</label><input id="pvol" type="number" inputmode="decimal" value="66" step="any"></div>
+          <div class="field wide"><label for="pg">Gravity (°P)</label><input id="pg" type="number" inputmode="decimal" value="12.3" step="any"></div>
+        </div>
+        <div class="err" id="pe"></div>
+      </form>
+      <div class="card"><h3>Results</h3><div class="status pending" id="pitchStatus">Calculating current inputs…</div><div class="results" id="pr"></div><p class="note">Final pitch weight is rounded up to the next whole pound.</p></div>
+    </div>
+  </section>
+
+  <section class="tool" id="crop" data-name="Slurry Crop Evaluator">
+    <h2>Slurry Crop Evaluator</h2>
+    <div class="grid">
+      <form class="card live-form" id="cropF" novalidate>
+        <div class="fields">
+          <div class="field"><label for="ct">Total cells</label><input id="ct" type="number" inputmode="decimal" value="139" step="any"></div>
+          <div class="field"><label for="cd">Dead/dyed cells</label><input id="cd" type="number" inputmode="decimal" value="31" step="any"></div>
+          <div class="field"><label for="cf">Dilution</label><input id="cf" type="number" inputmode="decimal" value="200" step="any"></div>
+          <div class="field"><label for="cs">Squares counted</label><input id="cs" type="number" inputmode="decimal" value="5" step="any"></div>
+        </div>
+        <div class="warn" id="cw" role="status"></div><div class="err" id="ce"></div>
+      </form>
+      <div class="card"><h3>Results</h3><div class="status pending" id="cropStatus">Calculating current inputs…</div><div class="results" id="cro"></div></div>
+    </div>
+  </section>
+
+  <section class="tool" id="fv" data-name="FV Counter">
+    <h2>FV Cell Counter</h2>
+    <div class="grid">
+      <form class="card live-form" id="fvF" novalidate>
+        <div class="fields">
+          <div class="field"><label for="ft">Total cells</label><input id="ft" type="number" inputmode="decimal" value="469" step="any"></div>
+          <div class="field"><label for="fd">Dead/dyed cells</label><input id="fd" type="number" inputmode="decimal" value="0" step="any"></div>
+          <div class="field"><label for="ff">Dilution</label><input id="ff" type="number" inputmode="decimal" value="10" step="any"></div>
+          <div class="field"><label for="fs">Squares counted</label><input id="fs" type="number" inputmode="decimal" value="25" step="any"></div>
+        </div>
+        <div class="warn" id="fw" role="status"></div><div class="err" id="fe"></div>
+      </form>
+      <div class="card"><h3>Results</h3><div class="status pending" id="fvStatus">Calculating current inputs…</div><div class="results" id="fro"></div></div>
+    </div>
+  </section>
+
+  <section class="tool" id="blend" data-name="Brink Blender">
+    <h2>Brink Blender</h2>
+    <div class="grid">
+      <form class="card live-form" id="blendF" novalidate>
+        <div class="fields">
+          <div class="field"><label for="by">Yeast</label><select id="by"><option>Ale</option><option>Lager</option><option>HAZY</option></select></div>
+          <div class="field"><label for="bv">Wort volume (bbl)</label><input id="bv" type="number" inputmode="decimal" value="30" step="any"></div>
+          <div class="field"><label for="bg">Gravity (°P)</label><input id="bg" type="number" inputmode="decimal" value="15" step="any"></div>
+          <div class="field"><label for="bc">Each brink capacity (bbl)</label><input id="bc" type="number" inputmode="decimal" value="0.5" step="any"></div>
+          <div class="field"><label for="b1u">Brink 1 use (%)</label><input id="b1u" type="number" inputmode="decimal" value="100" step="any"></div>
+          <div class="field"><label for="b1v">Brink 1 viability (%)</label><input id="b1v" type="number" inputmode="decimal" value="85" step="any"></div>
+          <div class="field wide"><label for="b1c">Brink 1 concentration</label><input id="b1c" type="text" inputmode="decimal" value="1.3e9"></div>
+          <div class="field"><label for="b2u">Brink 2 use (%)</label><input id="b2u" type="number" inputmode="decimal" value="100" step="any"></div>
+          <div class="field"><label for="b2v">Brink 2 viability (%)</label><input id="b2v" type="number" inputmode="decimal" value="84" step="any"></div>
+          <div class="field wide"><label for="b2c">Brink 2 concentration</label><input id="b2c" type="text" inputmode="decimal" value="1.1e9"></div>
+        </div>
+        <div class="err" id="be"></div>
+      </form>
+      <div class="card"><h3>Results</h3><div class="status pending" id="blendStatus">Calculating current inputs…</div><div class="results" id="bro"></div><p class="note">Concentration is weighted by each brink’s actual volume.</p></div>
+    </div>
+  </section>
+
+  <section class="tool" id="settings" data-name="Maintenance">
+    <h2>Maintenance Settings</h2>
+    <div class="card">
+      <p class="settings-note"><strong>Restricted maintenance:</strong> this page is hidden and disabled until the administrator password is entered. Changes remain local to this browser and do not automatically update other team devices.</p>
+      <div class="field" style="margin-bottom:14px">
+        <label for="pitchWeightCorrectionSetting">BigBoi pitch-weight correction factor (%)</label>
+        <input id="pitchWeightCorrectionSetting" type="number" inputmode="decimal" value="77.5" step="any">
+        <p class="note">Applied only when the Pitch Size yeast source is BigBoi. Brinks use 100% of the calculated pitch weight.</p>
+      </div>
+      <label class="check"><input id="legacySetting" type="checkbox">Apply the workbook’s additional compensation to a 95% viability basis when viability is below 95%.</label>
+      <h3>Pitch-rate table</h3>
+      <p class="note">Rates are cells/mL/°P. Saving changes immediately recalculates Pitch Size and Brink Blender on this browser.</p>
+      <div class="table-wrap"><table class="pitch-table"><thead><tr><th>°P</th><th>Ale</th><th>Lager</th><th>HAZY</th></tr></thead><tbody id="pitchTableBody"></tbody></table></div>
+      <div class="actions">
+        <button class="action" id="savePitchTable" type="button">Save table</button>
+        <button class="action secondary" id="resetPitchTable" type="button">Reset defaults</button>
+        <button class="action secondary" id="copyPitchTable" type="button">Copy table JSON</button>
+        <button class="action secondary" id="lockMaintenance" type="button">Lock maintenance</button>
+      </div>
+      <h3>Change maintenance password</h3>
+      <p class="note">The replacement password is saved only in this browser. The deployed fallback password remains available on other devices unless the website code is updated.</p>
+      <div class="fields">
+        <div class="field"><label for="currentMaintenancePassword">Current password</label><input id="currentMaintenancePassword" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="newMaintenancePassword">New password</label><input id="newMaintenancePassword" type="password" autocomplete="new-password"></div>
+        <div class="field wide"><label for="confirmMaintenancePassword">Confirm new password</label><input id="confirmMaintenancePassword" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="actions"><button class="action" id="changeMaintenancePassword" type="button">Change password</button></div>
+      <p class="note" id="settingsStatus"></p>
+    </div>
+  </section>
+</main>
+<script src="calculations.js"></script>
+<script>
+'use strict';
+const {CONSTANTS,hemocytometerEvaluation}=window.YeastCalculations;
+const $=id=>document.getElementById(id),value=id=>$(id).value;
+const sci=n=>Number(n).toExponential(2).replace('e','E');
+const pct=n=>(n*100).toFixed(1)+'%';
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const row=(label,result,cls='')=>`<div class="r ${cls}"><span>${label}</span><b>${result}</b></div>`;
+const LEGACY_SETTING_KEY='tsb-apply-95-viability-compensation';
+const PITCH_WEIGHT_SETTING_KEY='tsb-pitch-weight-correction-factor';
+const PITCH_TABLE_SETTING_KEY='tsb-pitch-rate-table-v1';
+const MAINTENANCE_SESSION_KEY='tsb-maintenance-unlocked';
+const MAINTENANCE_PASSWORD_STORAGE_KEY='tsb-maintenance-password-hash';
+const DEFAULT_MAINTENANCE_PASSWORD_HASH='cfc74a2e85d9581180b5af14530a36d2d78286867d886001600e9f36d5b19e0d';
+const DEFAULT_PITCH_TABLE=Object.freeze([
+  {plato:7,Ale:1000000,Lager:1250000,HAZY:900000},{plato:8,Ale:1000000,Lager:1250000,HAZY:900000},{plato:9,Ale:1000000,Lager:1250000,HAZY:900000},{plato:10,Ale:1000000,Lager:1250000,HAZY:900000},
+  {plato:11,Ale:1000000,Lager:1250000,HAZY:900000},{plato:12,Ale:1000000,Lager:1250000,HAZY:900000},{plato:13,Ale:1000000,Lager:1250000,HAZY:900000},{plato:14,Ale:1000000,Lager:1250000,HAZY:900000},
+  {plato:15,Ale:1000000,Lager:1250000,HAZY:900000},{plato:16,Ale:1000000,Lager:1250000,HAZY:900000},{plato:17,Ale:1071428.571,Lager:1428571.429,HAZY:964285.7143},{plato:18,Ale:1071428.571,Lager:1785714.286,HAZY:964285.7143},
+  {plato:19,Ale:2142857.143,Lager:2380952.381,HAZY:1928571.429},{plato:20,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:21,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:22,Ale:1500000,Lager:2500000,HAZY:1350000},
+  {plato:23,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:24,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:25,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:26,Ale:1500000,Lager:2500000,HAZY:1350000},
+  {plato:27,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:28,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:29,Ale:1500000,Lager:2500000,HAZY:1350000},{plato:30,Ale:1500000,Lager:2500000,HAZY:1350000}
+]);
+function cloneDefaultTable(){return DEFAULT_PITCH_TABLE.map(item=>({...item}))}
+function validPitchTable(table){return Array.isArray(table)&&table.length===DEFAULT_PITCH_TABLE.length&&table.every((item,index)=>Number(item.plato)===DEFAULT_PITCH_TABLE[index].plato&&['Ale','Lager','HAZY'].every(type=>Number.isFinite(Number(item[type]))&&Number(item[type])>0))}
+function getPitchTable(){try{const parsed=JSON.parse(localStorage.getItem(PITCH_TABLE_SETTING_KEY));if(validPitchTable(parsed))return parsed.map(item=>({plato:Number(item.plato),Ale:Number(item.Ale),Lager:Number(item.Lager),HAZY:Number(item.HAZY)}))}catch(_){}return cloneDefaultTable()}
+function lookupPitchRate(platoInput,yeast){const plato=positive(platoInput,'Starting gravity');let selected=null;for(const item of getPitchTable()){if(item.plato<=plato)selected=item;else break}if(!selected)throw new Error('Starting gravity must be at least 7 °P.');return selected[yeast]}
+function legacySetting(){const stored=localStorage.getItem(LEGACY_SETTING_KEY);return stored===null?true:stored==='true'}
+function storedPitchWeightFactor(){const stored=Number(localStorage.getItem(PITCH_WEIGHT_SETTING_KEY));return Number.isFinite(stored)&&stored>0&&stored<=2?stored:0.775}
+function numeric(raw,label){if(raw===null||String(raw).trim()==='')throw new Error(`${label} is required.`);const number=Number(String(raw).trim());if(!Number.isFinite(number))throw new Error(`${label} must be a valid number.`);return number}
+function positive(raw,label){const number=numeric(raw,label);if(number<=0)throw new Error(`${label} must be greater than zero.`);return number}
+function percentage(raw,label,{allowZero=false}={}){const number=numeric(raw,label);if(number<0||number>100||(!allowZero&&number===0))throw new Error(`${label} must be ${allowZero?'between 0 and 100':'greater than 0 and no more than 100'}.`);return number}
+function nowLabel(){return new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})}
+function status(id,state,text){const element=$(id);element.className=`status ${state}`;element.textContent=text}
+function invalidate(outputId,statusId,errorId){$(outputId).innerHTML='';$(errorId).textContent='';status(statusId,'pending','Inputs changed — recalculating…')}
+function showWarnings(elementId,messages){const element=$(elementId);element.innerHTML=messages.map(message=>`<div>${message}</div>`).join('');element.classList.toggle('on',messages.length>0)}
+function cropWarnings(){const messages=[];if(Number(value('cf'))!==200)messages.push('Expected dilution is 200. Confirm the sample preparation before using this result.');if(Number(value('cs'))!==5)messages.push('Expected count is 5 squares. Confirm the counting method before using this result.');showWarnings('cw',messages)}
+function fvWarnings(){const messages=[];if(Number(value('fd'))!==0)messages.push('Dead/dyed cells are normally entered as 0 for this FV calculation.');if(Number(value('ff'))!==10)messages.push('Expected dilution is 10. Confirm the sample preparation before using this result.');if(Number(value('fs'))!==25)messages.push('Expected count is 25 squares. Confirm the counting method before using this result.');showWarnings('fw',messages)}
+function requiredCells(wortVolumeBbl,gravityPlato,yeast,{viabilityPct=null,applyLegacy=false}={}){const volume=positive(wortVolumeBbl,'Wort volume');const gravity=positive(gravityPlato,'Wort gravity');const rate=lookupPitchRate(gravity,yeast);const base=volume*CONSTANTS.ML_PER_BBL*gravity*rate;let compensation=1;if(applyLegacy&&viabilityPct!==null&&viabilityPct<95)compensation=95/viabilityPct;return{rate,baseRequiredCells:base,compensationFactor:compensation,requiredCells:base*compensation}}
+function calculatePitch(){const source=value('psource');const viabilityPct=percentage(value('pv'),'Viability');const viability=viabilityPct/100;const concentration=positive(value('pc'),'Cell concentration');const yeast=value('py');const needs=requiredCells(value('pvol'),value('pg'),yeast,{viabilityPct,applyLegacy:legacySetting()});const viableConcentration=concentration*viability;const unadjustedMassLb=needs.requiredCells/(viableConcentration*CONSTANTS.GRAMS_PER_LB);const correction=source==='bigboi'?storedPitchWeightFactor():1;return{source,viabilityPct,viableConcentration,unadjustedMassLb,correctedMassLb:unadjustedMassLb*correction,correction,...needs}}
+function calculateBlend(){const yeast=value('by');const wortVolume=positive(value('bv'),'Wort volume');const gravity=positive(value('bg'),'Wort gravity');const capacity=positive(value('bc'),'Brink capacity');const use1=percentage(value('b1u'),'Brink 1 use',{allowZero:true})/100;const use2=percentage(value('b2u'),'Brink 2 use',{allowZero:true})/100;const viability1=percentage(value('b1v'),'Brink 1 viability')/100;const viability2=percentage(value('b2v'),'Brink 2 viability')/100;const concentration1=positive(value('b1c'),'Brink 1 concentration');const concentration2=positive(value('b2c'),'Brink 2 concentration');const volume1=capacity*use1*CONSTANTS.ML_PER_BBL;const volume2=capacity*use2*CONSTANTS.ML_PER_BBL;const totalVolume=volume1+volume2;if(totalVolume<=0)throw new Error('At least one brink must have a use percentage greater than zero.');const totalCells=volume1*concentration1*viability1+volume2*concentration2*viability2;const blendedConcentration=totalCells/totalVolume;const needs=requiredCells(wortVolume,gravity,yeast);const requiredVolume=needs.requiredCells/blendedConcentration;return{...needs,totalCells,blendedConcentration,totalVolume,requiredVolume,additionalVolume:Math.max(0,requiredVolume-totalVolume),pitchFraction:totalCells/needs.requiredCells}}
+const calculators={
+  pitch:{form:'pitchF',output:'pr',status:'pitchStatus',error:'pe',run:()=>{const result=calculatePitch();return[row('Yeast required per batch',Math.ceil(result.correctedMassLb)+' lb','primary-result'),row('Yeast source',result.source==='bigboi'?'BigBoi':'Brinks'),row('Pitch rate',sci(result.rate)+' cells/mL/°P'),row('Viable concentration',sci(result.viableConcentration)+' cells/mL'),row('Required viable cells',sci(result.requiredCells)),row('95% compensation factor',result.compensationFactor.toFixed(3)+'×'),row('Pitch-weight correction',result.source==='bigboi'?pct(result.correction):'Not applied')]},warning:null},
+  crop:{form:'cropF',output:'cro',status:'cropStatus',error:'ce',run:()=>{cropWarnings();const result=hemocytometerEvaluation({totalCells:value('ct'),deadCells:value('cd'),dilutionFactor:value('cf'),squaresCounted:value('cs')});return[row('Viability',pct(result.viability)),row('Total concentration',sci(result.totalConcentration)+' cells/mL'),row('Viable concentration',sci(result.viableConcentration)+' cells/mL')]},warning:cropWarnings},
+  fv:{form:'fvF',output:'fro',status:'fvStatus',error:'fe',run:()=>{fvWarnings();const result=hemocytometerEvaluation({totalCells:value('ft'),deadCells:value('fd'),dilutionFactor:value('ff'),squaresCounted:value('fs')});return[row('Viability',pct(result.viability)),row('FV concentration',sci(result.totalConcentration)+' cells/mL'),row('Viable concentration',sci(result.viableConcentration)+' cells/mL')]},warning:fvWarnings},
+  blend:{form:'blendF',output:'bro',status:'blendStatus',error:'be',run:()=>{const result=calculateBlend();return[row('Weighted viable concentration',sci(result.blendedConcentration)+' cells/mL'),row('Required cells',sci(result.requiredCells)),row('Cells pitched',sci(result.totalCells)),row('Target achieved',pct(result.pitchFraction)),row('Pitched volume',fmt(result.totalVolume/CONSTANTS.ML_PER_GAL)+' gal'),row('Additional blend needed',fmt(result.additionalVolume/CONSTANTS.ML_PER_GAL)+' gal')]},warning:null}
+};
+function recalculate(key){const calculator=calculators[key];$(calculator.error).textContent='';try{$(calculator.output).innerHTML=calculator.run().join('');status(calculator.status,'good',`Calculated from current inputs at ${nowLabel()}`)}catch(error){$(calculator.output).innerHTML='';$(calculator.error).textContent=error.message;status(calculator.status,'bad','Current inputs are incomplete or invalid — do not use a previous value.')}}
+function wireLive(key){const calculator=calculators[key];const form=$(calculator.form);form.addEventListener('submit',event=>event.preventDefault());let timer=null;const queue=event=>{invalidate(calculator.output,calculator.status,calculator.error);if(calculator.warning)calculator.warning();clearTimeout(timer);timer=setTimeout(()=>recalculate(key),event.type==='change'?0:180)};form.querySelectorAll('input,select').forEach(control=>{control.addEventListener('input',queue);control.addEventListener('change',queue)});recalculate(key)}
+function recalculatePitchTools(){recalculate('pitch');recalculate('blend')}
+function updatePitchSource(){const bigBoi=value('psource')==='bigboi';if(bigBoi)$('py').value='Ale';$('py').disabled=bigBoi;recalculate('pitch')}
+function renderPitchTable(){const body=$('pitchTableBody');body.innerHTML=getPitchTable().map((item,index)=>`<tr><td>${item.plato}</td>${['Ale','Lager','HAZY'].map(type=>`<td><input type="text" inputmode="decimal" data-row="${index}" data-type="${type}" value="${item[type]}"></td>`).join('')}</tr>`).join('');setMaintenanceControlsEnabled(isMaintenanceUnlocked())}
+function readPitchTableEditor(){const table=cloneDefaultTable();$('pitchTableBody').querySelectorAll('input').forEach(input=>{table[Number(input.dataset.row)][input.dataset.type]=positive(input.value,`${input.dataset.type} rate at ${table[Number(input.dataset.row)].plato} °P`)});return table}
+function savePitchTable(){if(!isMaintenanceUnlocked())return;try{const table=readPitchTableEditor();localStorage.setItem(PITCH_TABLE_SETTING_KEY,JSON.stringify(table));$('settingsStatus').textContent='Pitch table saved on this browser.';recalculatePitchTools()}catch(error){$('settingsStatus').textContent=error.message}}
+function resetPitchTable(){if(!isMaintenanceUnlocked())return;localStorage.removeItem(PITCH_TABLE_SETTING_KEY);renderPitchTable();$('settingsStatus').textContent='Pitch table reset to deployed defaults on this browser.';recalculatePitchTools()}
+async function copyPitchTable(){if(!isMaintenanceUnlocked())return;try{const text=JSON.stringify(readPitchTableEditor(),null,2);await navigator.clipboard.writeText(text);$('settingsStatus').textContent='Pitch table JSON copied.'}catch(error){$('settingsStatus').textContent=`Could not copy: ${error.message}`}}
+function isMaintenanceUnlocked(){return sessionStorage.getItem(MAINTENANCE_SESSION_KEY)==='true'}
+function maintenancePasswordHash(){return localStorage.getItem(MAINTENANCE_PASSWORD_STORAGE_KEY)||DEFAULT_MAINTENANCE_PASSWORD_HASH}
+async function sha256(text){const data=new TextEncoder().encode(text);const digest=await crypto.subtle.digest('SHA-256',data);return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,'0')).join('')}
+function setMaintenanceControlsEnabled(enabled){document.querySelectorAll('#settings input,#settings button').forEach(control=>{control.disabled=!enabled})}
+function activateSection(section,button){document.querySelectorAll('.tool').forEach(item=>item.classList.remove('on'));document.querySelectorAll('nav button').forEach(item=>item.classList.remove('on'));section.classList.add('on');button.classList.add('on')}
+async function unlockMaintenance(button){if(isMaintenanceUnlocked()){setMaintenanceControlsEnabled(true);activateSection($('settings'),button);return}const password=window.prompt('Maintenance password:\nHint: Just call me. -BS');if(password===null)return;try{if(await sha256(password)!==maintenancePasswordHash()){window.alert('Incorrect maintenance password.\n\nHint: Just call me. -BS');return}sessionStorage.setItem(MAINTENANCE_SESSION_KEY,'true');button.textContent='Maintenance';setMaintenanceControlsEnabled(true);$('settingsStatus').textContent='Maintenance unlocked for this browser session.';activateSection($('settings'),button)}catch(error){window.alert(`Maintenance could not be unlocked: ${error.message}`)}}
+function lockMaintenance(){sessionStorage.removeItem(MAINTENANCE_SESSION_KEY);setMaintenanceControlsEnabled(false);if(maintenanceNavButton)maintenanceNavButton.textContent='🔒 Maintenance';activateSection($('pitch'),document.querySelector('nav button'));$('settingsStatus').textContent='Maintenance locked.'}
+async function changeMaintenancePassword(){
+  if(!isMaintenanceUnlocked())return;
+  const current=$('currentMaintenancePassword').value;
+  const next=$('newMaintenancePassword').value;
+  const confirmation=$('confirmMaintenancePassword').value;
+  if(!current||!next||!confirmation){$('settingsStatus').textContent='Enter the current password, new password, and confirmation.';return}
+  if(next.length<8){$('settingsStatus').textContent='The new password must contain at least 8 characters.';return}
+  if(next!==confirmation){$('settingsStatus').textContent='The new passwords do not match.';return}
+  try{
+    if(await sha256(current)!==maintenancePasswordHash()){$('settingsStatus').textContent='The current maintenance password is incorrect.';return}
+    localStorage.setItem(MAINTENANCE_PASSWORD_STORAGE_KEY,await sha256(next));
+    $('currentMaintenancePassword').value='';
+    $('newMaintenancePassword').value='';
+    $('confirmMaintenancePassword').value='';
+    $('settingsStatus').textContent='Maintenance password changed on this browser.';
+  }catch(error){$('settingsStatus').textContent=`Password could not be changed: ${error.message}`}
+}
+const legacyBox=$('legacySetting'),pitchWeightBox=$('pitchWeightCorrectionSetting');
+legacyBox.checked=legacySetting();pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);
+legacyBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;localStorage.setItem(LEGACY_SETTING_KEY,String(legacyBox.checked));$('settingsStatus').textContent='95% viability setting saved on this browser.';recalculate('pitch')});
+pitchWeightBox.addEventListener('change',()=>{if(!isMaintenanceUnlocked())return;const factor=Number(pitchWeightBox.value)/100;if(!Number.isFinite(factor)||factor<=0||factor>2){$('settingsStatus').textContent='Enter a correction between 0.1% and 200%.';pitchWeightBox.value=(storedPitchWeightFactor()*100).toFixed(1);return}localStorage.setItem(PITCH_WEIGHT_SETTING_KEY,String(factor));$('settingsStatus').textContent='BigBoi correction saved on this browser.';recalculate('pitch')});
+$('psource').addEventListener('change',updatePitchSource);$('savePitchTable').addEventListener('click',savePitchTable);$('resetPitchTable').addEventListener('click',resetPitchTable);$('copyPitchTable').addEventListener('click',copyPitchTable);$('lockMaintenance').addEventListener('click',lockMaintenance);$('changeMaintenancePassword').addEventListener('click',changeMaintenancePassword);
+let maintenanceNavButton=null;
+document.querySelectorAll('.tool').forEach((section,index)=>{const button=document.createElement('button');if(section.id==='settings'){maintenanceNavButton=button;button.textContent=isMaintenanceUnlocked()?'Maintenance':'🔒 Maintenance';button.onclick=()=>unlockMaintenance(button)}else{button.textContent=section.dataset.name;button.className=index?'':'on';button.onclick=()=>activateSection(section,button)}$('nav').append(button)});
+renderPitchTable();setMaintenanceControlsEnabled(isMaintenanceUnlocked());wireLive('pitch');wireLive('crop');wireLive('fv');wireLive('blend');updatePitchSource();
+</script>
+</body>
+</html>
