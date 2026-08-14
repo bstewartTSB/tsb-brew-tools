@@ -40,7 +40,7 @@
     sample1CellsMl,
     sample2CellsMl,
     growthTargetMultiplier = 2.5,
-    gapReplacePct = 50,
+    gapReplacePct = 65,
     estimatedInitialCells = null,
     sampleDifferenceLimitPct = DEFAULT_SAMPLE_DIFFERENCE_LIMIT_PCT,
   }) {
@@ -199,7 +199,7 @@
             <div class="field"><label for="r2s1">24 h cell count — sample 1 (cells/mL)</label><input id="r2s1" type="text" inputmode="decimal" value="2.5e8" placeholder="Example: 2.5e8"></div>
             <div class="field"><label for="r2s2">24 h cell count — sample 2 (cells/mL)</label><input id="r2s2" type="text" inputmode="decimal" value="2.6e8" placeholder="Example: 2.6e8"></div>
             <div class="field"><label for="r2gt">24 h growth target (×)</label><input id="r2gt" type="number" inputmode="decimal" min="1" max="3" step="0.1" value="2.5"></div>
-            <div class="field"><label for="r2gr">Gap to replace (%)</label><input id="r2gr" type="number" inputmode="decimal" min="0" max="100" step="5" value="50"></div>
+            <div class="field"><label for="r2gr">Gap to replace (%)</label><input id="r2gr" type="number" inputmode="decimal" min="0" max="100" step="5" value="65"></div>
             <div class="field wide"><label for="r2mode">Is the yeast being added for the repitch the exact same unchanged source / harvest as the initial pitch?</label><select id="r2mode"><option value="same">Yes — exact same source/harvest; nothing has been added, blended, harvested into, or otherwise changed</option><option value="different">No — it was altered, blended, harvested into, or I am using a different source</option></select></div>
           </div>
           <div id="r2newFields" class="repitch-source-fields" hidden>
