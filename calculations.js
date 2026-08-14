@@ -10,4 +10,5 @@
   const base = source.slice(0, source.lastIndexOf('/') + 1);
   document.write(`<script src="${base}calculations-core.js"></script>`);
   document.write(`<script src="${base}repitching.js"></script>`);
+  document.write(`<script src="${base}shared-config.js"></script>`);
 }());
